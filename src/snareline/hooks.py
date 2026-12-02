@@ -39,6 +39,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import random
 import re
 import sys
 import time
@@ -89,25 +90,32 @@ def _session_lock(path: Path, timeout: float = 10.0, stale: float = 60.0):
         try:
             fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
             break
-        except FileExistsError:
+        except (FileExistsError, PermissionError):
+            # On Windows a lock file that another hook is deleting is briefly in a
+            # "delete pending" state, and creating it raises PermissionError rather
+            # than FileExistsError. Both mean: someone else holds the lock.
             try:
                 if time.time() - path.stat().st_mtime > stale:
                     path.unlink()  # a crashed hook left it behind
                     continue
-            except FileNotFoundError:
-                continue
+            except (FileNotFoundError, PermissionError):
+                pass
             if time.monotonic() > deadline:
                 raise SnarelineError(f"timed out waiting for {path.name}") from None
-            time.sleep(0.02)
+            time.sleep(0.01 + random.random() * 0.02)  # noqa: S311 - jitter, not security
     try:
         os.write(fd, str(os.getpid()).encode())
         os.close(fd)
         yield
     finally:
-        try:
-            path.unlink()
-        except FileNotFoundError:
-            pass
+        for _ in range(50):
+            try:
+                path.unlink()
+                break
+            except FileNotFoundError:
+                break
+            except PermissionError:  # Windows: another process is probing the file
+                time.sleep(0.01)
 
 
 def _monitor(state: State) -> Monitor:

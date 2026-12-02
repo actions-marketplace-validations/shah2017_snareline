@@ -130,3 +130,61 @@ def test_hook_config_shape():
     cfg = hook_config(home="/h", agent="dev")
     assert set(cfg["hooks"]) == {"SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "SessionEnd"}
     assert "hook --agent dev" in cfg["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
+
+
+def test_concurrent_hook_processes_keep_chain_valid(state):
+    """Real separate processes, as an agent running tools in parallel would spawn."""
+    import subprocess
+    import sys
+
+    event = json.dumps(ev("PostToolUse", tool_name="Read", tool_response="parallel read"))
+    cmd = [sys.executable, "-m", "snareline", "--home", str(state.root), "hook", "--agent", "parallel"]
+    procs = [
+        subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE) for _ in range(10)
+    ]
+    for p in procs:
+        out, err = p.communicate(event.encode(), timeout=60)
+        assert p.returncode == 0, err.decode()
+        assert b"hook error" not in err, err.decode()
+    res = verify(ledger(state), state.keys().public)
+    assert res.ok and res.records == 11, (res.errors, res.records)
+
+
+def test_lock_treats_windows_permission_error_as_busy(tmp_path, monkeypatch):
+    """Windows raises PermissionError (not FileExistsError) for a lock file pending deletion."""
+    import os
+
+    from snareline import hooks
+
+    real_open = os.open
+    calls = {"n": 0}
+
+    def flaky_open(path, flags, mode=0o777):
+        if str(path).endswith(".lock") and calls["n"] < 3:
+            calls["n"] += 1
+            raise PermissionError(13, "Permission denied")
+        return real_open(path, flags, mode)
+
+    monkeypatch.setattr(hooks.os, "open", flaky_open)
+    with hooks._session_lock(tmp_path / "ses_x.lock", timeout=5):
+        pass
+    assert calls["n"] == 3 and not (tmp_path / "ses_x.lock").exists()
+
+
+def test_atomic_write_retries_windows_sharing_violation(tmp_path, monkeypatch):
+    import os
+
+    from snareline import _util
+
+    real_replace = os.replace
+    calls = {"n": 0}
+
+    def flaky_replace(src, dst):
+        if calls["n"] < 2:
+            calls["n"] += 1
+            raise PermissionError(13, "Permission denied")
+        return real_replace(src, dst)
+
+    monkeypatch.setattr(_util.os, "replace", flaky_replace)
+    _util.atomic_write(tmp_path / "head.json", b"{}")
+    assert (tmp_path / "head.json").read_bytes() == b"{}" and calls["n"] == 2

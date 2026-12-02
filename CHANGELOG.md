@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.1.2] - 2026-12-02
+
+### Fixed
+
+- Windows: parallel hook calls in the same session could fail with `PermissionError` when one hook
+  re-created the session lock file while another was deleting it (Windows reports a file pending
+  deletion as access denied). The tool call was not blocked (hooks fail open) but went unrecorded.
+  Lock acquisition now treats this as "busy" and retries with jitter, and atomic file replacement
+  retries briefly on sharing violations.
+- Added a multi-process stress test and forced-error regression tests for both cases.
+
 ## [0.1.1] - 2026-12-02
 
 ### Added

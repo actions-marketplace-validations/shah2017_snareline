@@ -7,6 +7,7 @@ import os
 import re
 import secrets
 import tempfile
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -66,6 +67,23 @@ def flatten_text(value: Any) -> str:
         return repr(value)
 
 
+def _replace_with_retry(src: str, dst: Path, attempts: int = 50) -> None:
+    """``os.replace`` that tolerates Windows sharing violations.
+
+    On Windows, replacing a file that another process has open for a moment
+    (for example a concurrent ``snareline verify`` reading a head checkpoint)
+    raises PermissionError. Retry briefly instead of failing the write.
+    """
+    for i in range(attempts):
+        try:
+            os.replace(src, dst)
+            return
+        except PermissionError:
+            if i == attempts - 1:
+                raise
+            time.sleep(0.01)
+
+
 def atomic_write(path: Path, data: bytes, mode: int = 0o600) -> None:
     """Write ``data`` to ``path`` atomically with restrictive permissions."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -79,7 +97,7 @@ def atomic_write(path: Path, data: bytes, mode: int = 0o600) -> None:
             os.chmod(tmp, mode)
         except OSError:  # pragma: no cover - permissions are advisory on Windows
             pass
-        os.replace(tmp, path)
+        _replace_with_retry(tmp, path)
     except BaseException:
         try:
             os.unlink(tmp)
