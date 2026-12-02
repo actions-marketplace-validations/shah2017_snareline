@@ -5,11 +5,9 @@
 Snareline needs Python 3.10 or newer and has one runtime dependency (`cryptography`).
 
 ```bash
-git clone https://github.com/shah2017/snareline.git
-cd snareline
 python -m venv .venv
 . .venv/bin/activate            # Windows: .venv\Scripts\activate
-pip install .
+pip install snareline
 snareline --version
 ```
 

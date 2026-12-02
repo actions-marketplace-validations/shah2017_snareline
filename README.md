@@ -6,6 +6,7 @@ exactly what it did, and stop it before your data leaves.
 [![CI](https://github.com/shah2017/snareline/actions/workflows/ci.yml/badge.svg)](https://github.com/shah2017/snareline/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.10%E2%80%933.14-blue)
 ![License](https://img.shields.io/badge/license-Apache%202.0-green)
+[![PyPI](https://img.shields.io/pypi/v/snareline)](https://pypi.org/project/snareline/)
 ![Status](https://img.shields.io/badge/status-alpha-lightgrey)
 
 ---
@@ -110,9 +111,7 @@ The demo is fully offline: a scripted agent obeys a hidden instruction in a web 
 ## Install
 
 ```bash
-pip install git+https://github.com/shah2017/snareline
-# or from a clone:
-git clone https://github.com/shah2017/snareline.git && cd snareline && pip install .
+pip install snareline
 ```
 
 ## Quick start

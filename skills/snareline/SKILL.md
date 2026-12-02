@@ -8,7 +8,7 @@ description: Detect and investigate AI agent hijacking with Snareline. Use when 
 Snareline is intrusion detection for AI agents. It plants decoys (fake credentials, honey files,
 bait tools), records agent activity in a signed tamper-evident ledger, and alerts or blocks when a
 decoy is touched. The CLI is `snareline`. Check it is installed with `snareline --version`. If it is
-missing, install it with `pip install git+https://github.com/shah2017/snareline`.
+missing, install it with `pip install snareline`.
 
 ## Ground rules
 

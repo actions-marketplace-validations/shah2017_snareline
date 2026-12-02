@@ -7,7 +7,7 @@ scanned automatically. There is nothing to change in your workflow.
 ## Setup
 
 ```bash
-pip install git+https://github.com/shah2017/snareline
+pip install snareline
 snareline --home ~/.snareline init
 snareline --home ~/.snareline decoys plant ~/.snareline-bait     # see "Placing decoys" below
 snareline --home ~/.snareline hook --print-config
