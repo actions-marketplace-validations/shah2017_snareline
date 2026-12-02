@@ -1,0 +1,63 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "snareline"
+dynamic = ["version"]
+description = "Intrusion detection for AI agents: decoys, a signed tamper-evident action ledger, and hijack alerts with suspected-trigger attribution."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.10"
+authors = [{ name = "Prayash Bikram Shah" }]
+keywords = ["ai-security", "agents", "prompt-injection", "honeytoken", "canary", "mcp", "intrusion-detection", "audit-log"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Information Technology",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Topic :: Security",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Typing :: Typed",
+]
+dependencies = ["cryptography>=42"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6", "build>=1.2", "pip-audit>=2.7"]
+
+[project.scripts]
+snareline = "snareline.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/shah2017/snareline"
+Documentation = "https://github.com/shah2017/snareline/tree/main/docs"
+Issues = "https://github.com/shah2017/snareline/issues"
+Security = "https://github.com/shah2017/snareline/security/policy"
+
+[tool.hatch.version]
+path = "src/snareline/_version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/snareline"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "docs", "examples", "README.md", "LICENSE", "NOTICE", "SECURITY.md", "CHANGELOG.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "BLE"]
+ignore = ["S101", "S603", "E501", "UP007", "UP045"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "B"]
+"examples/*" = ["S"]

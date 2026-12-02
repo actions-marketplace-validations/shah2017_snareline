@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "filesystem": {
+      "command": "snareline",
+      "args": [
+        "--home", "/secure/snareline",
+        "mcp-proxy", "--agent", "ide-filesystem", "--",
+        "npx", "-y", "@modelcontextprotocol/server-filesystem", "/work"
+      ],
+      "env": {
+        "SNARELINE_WEBHOOK_URL": "https://hooks.slack.com/services/REPLACE/ME/PLEASE"
+      }
+    }
+  }
+}
