@@ -47,4 +47,18 @@ jobs:
         with:
           name: dist
           path: dist/
-      - uses: pypa/gh-action-pypi-publish@release/v1
+      # skip-existing: GitHub sometimes delivers release events late, so the same
+      # version can be published twice; the second attempt should be a no-op.
+      - name: Publish to PyPI
+        id: publish
+        continue-on-error: true
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true
+      # The publish action runs from a container image; pulling it occasionally
+      # fails with a transient registry error. Retry once before failing.
+      - name: Publish to PyPI (retry)
+        if: steps.publish.outcome == 'failure'
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true
