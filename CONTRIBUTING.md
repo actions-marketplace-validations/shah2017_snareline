@@ -35,6 +35,10 @@ pip-audit
 - Add tests for every behaviour change. Keep the public API typed.
 - Write invisible or control characters in source as escapes (for example `\u200b` for a zero-width space), never raw.
 
+## Reporting bugs
+
+Use the issue forms and paste the output of `snareline doctor`. It is de-identified automatically.
+
 ## Pull requests
 
 1. Open an issue first for larger changes.

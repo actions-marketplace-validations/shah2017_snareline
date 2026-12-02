@@ -278,6 +278,12 @@ def cmd_demo(args) -> int:
     return EXIT_OK
 
 
+def cmd_doctor(args) -> int:
+    from .doctor import run
+
+    return run(args.home, args.json)
+
+
 def cmd_keys(args) -> int:
     state = _state(args)
     kp = state.keys()
@@ -406,6 +412,10 @@ def build_parser() -> argparse.ArgumentParser:
     s.set_defaults(fn=cmd_demo)
 
     sub.add_parser("keys", help="show the ledger signing key fingerprint").set_defaults(fn=cmd_keys)
+
+    s = sub.add_parser("doctor", help="print de-identified diagnostics to paste into a bug report")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_doctor)
 
     s = sub.add_parser("config", help="show or change settings")
     c = s.add_subparsers(dest="action", required=True)

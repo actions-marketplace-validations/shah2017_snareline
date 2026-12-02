@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.1.1] - 2026-12-02
+
+### Added
+
+- `snareline doctor`: prints de-identified diagnostics (versions, platform, configuration shape, health
+  checks) ready to paste into an issue. Paths become `~`, the user name and secrets are removed, and
+  settings such as webhook URLs or allow/deny lists are reported only as set or as counts.
+- Structured GitHub issue forms: bug report, a wrong-result form (false positive or missed detection),
+  and feature request, each asking for the `doctor` output and a privacy confirmation.
+
 ## [0.1.0] - 2026-12-02
 
 ### Added

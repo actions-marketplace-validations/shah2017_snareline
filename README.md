@@ -231,6 +231,18 @@ Full list: [threat model](docs/threat-model.md).
 Alpha (0.1). The ledger format is versioned, and later releases will keep verifying v1 ledgers. See
 the [roadmap](docs/roadmap.md) for the TypeScript SDK, HTTP MCP transport and SIEM integrations.
 
+## Reporting problems
+
+Found a bug, or Snareline got a result wrong? [Open an issue](https://github.com/shah2017/snareline/issues/new/choose)
+and include the output of:
+
+```bash
+snareline doctor
+```
+
+It prints versions, platform and configuration health with paths, your user name and secrets removed,
+so it is safe to paste. Report security vulnerabilities privately instead; see [SECURITY.md](SECURITY.md).
+
 ## Security
 
 Please report vulnerabilities privately. See [SECURITY.md](SECURITY.md).

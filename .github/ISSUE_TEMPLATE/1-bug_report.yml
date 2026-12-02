@@ -1,0 +1,66 @@
+name: Bug report
+description: Snareline crashed, showed an error, or did not behave as documented
+title: "[bug] "
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve Snareline. **Do not report security vulnerabilities here.** Use the Security tab and choose "Report a vulnerability" so the report stays private.
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: A clear description of the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: What did you run?
+      description: The exact command, configuration or code.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+      description: What should have happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual output
+      description: Full output or traceback, with secrets removed.
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: integration
+    attributes:
+      label: How are you using Snareline?
+      options:
+        - Agent hooks (snareline hook)
+        - MCP proxy (snareline mcp-proxy)
+        - Python SDK
+        - CLI only (scan, verify, report, demo)
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `snareline doctor`
+      description: Run `snareline doctor` and paste the output. It removes paths, your user name and secrets automatically, but please review it.
+      render: markdown
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check
+      options:
+        - label: I removed API keys, tokens, real decoy values and other private data from everything above
+          required: true

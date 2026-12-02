@@ -87,6 +87,12 @@ configuration block for the current `--home`. See [agent-hooks.md](agent-hooks.m
 Run the vulnerable demo agent into `DIR` (default `./snareline-demo`). `--force` replaces a previous
 demo folder; folders not created by the demo are never deleted.
 
+### `doctor [--json]`
+
+De-identified diagnostics for bug reports: versions, platform, settings (webhook shown only as set or
+not set), decoy counts by kind, and whether recent ledgers verify. Never prints decoy values, keys or
+ledger contents.
+
 ### `keys`
 
 Print the signing key fingerprint and base64 public key.
