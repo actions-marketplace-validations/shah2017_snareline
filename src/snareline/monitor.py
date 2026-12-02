@@ -38,7 +38,7 @@ from .decoys import Decoy, DecoyRegistry
 from .detect import Detector, Hit
 from .errors import SnareTriggered
 from .keys import KeyPair, public_b64
-from .ledger import LedgerWriter
+from .ledger import LedgerWriter, read_records
 from .redact import Redactor
 
 F = TypeVar("F", bound=Callable[..., Any])
@@ -109,6 +109,16 @@ class Monitor:
             raise ValueError("this monitor has no sessions_dir; pass one or use Monitor.load()")
         return Session(self, agent=agent, meta=meta or {}, session_id=session_id)
 
+    def resume_session(self, session_id: str, agent: str = "agent", *, meta: dict[str, Any] | None = None) -> Session:
+        """Continue the session ``session_id`` if its ledger exists, else start it.
+
+        For short-lived processes (agent hooks) that each record a few events
+        of one long session. The existing chain's tail is verified first.
+        """
+        if self.sessions_dir is None:
+            raise ValueError("this monitor has no sessions_dir; pass one or use Monitor.load()")
+        return Session(self, agent=agent, meta=meta or {}, session_id=session_id, resume=True)
+
     def is_decoy_tool(self, name: str) -> bool:
         return name in self.registry.tools()
 
@@ -123,7 +133,9 @@ class Monitor:
 class Session:
     """One agent run, written to its own signed ledger."""
 
-    def __init__(self, monitor: Monitor, *, agent: str, meta: dict[str, Any], session_id: str | None) -> None:
+    def __init__(
+        self, monitor: Monitor, *, agent: str, meta: dict[str, Any], session_id: str | None, resume: bool = False
+    ) -> None:
         self.monitor = monitor
         self.agent = agent
         self.id = session_id or new_id("ses")
@@ -131,8 +143,11 @@ class Session:
         self.alerts: list[Alert] = []
         self._lock = threading.RLock()
         self._attr = Attributor()
-        self._writer = LedgerWriter(self.path, self.id, monitor.keys, fsync=monitor.config.fsync)
+        self._writer = LedgerWriter(self.path, self.id, monitor.keys, fsync=monitor.config.fsync, resume=resume)
         self._closed = False
+        if self._writer.resumed:
+            self._reload_attribution()
+            return
         self._record(
             "session_start",
             {
@@ -144,6 +159,23 @@ class Session:
                 "public_key": public_b64(monitor.keys.public),
             },
         )
+
+    def _reload_attribution(self) -> None:
+        """Rebuild the trigger index from the ledger when continuing a session."""
+        for rec in read_records(self.path):
+            d = rec.get("data") or {}
+            if d.get("decoy_hits"):
+                continue
+            if rec.get("type") == "untrusted_input":
+                self._attr.add(rec["seq"], str(d.get("source")), flatten_text(d.get("content")))
+            elif rec.get("type") == "tool_result" and d.get("untrusted"):
+                self._attr.add(rec["seq"], f"tool:{d.get('tool')}", flatten_text(d.get("result")))
+
+    def detach(self) -> None:
+        """Release the ledger without ending the session (it can be resumed later)."""
+        with self._lock:
+            self._closed = True
+            self._writer.close()
 
     # -- context manager ----------------------------------------------------
     def __enter__(self) -> Session:

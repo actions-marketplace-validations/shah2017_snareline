@@ -59,6 +59,7 @@ Snareline processes attacker-controlled content by design. Hardening applied:
 | Webhook | HTTPS only (loopback HTTP opt-in), no embedded credentials, redirects refused, 5 s timeout, bounded queue, runs off the agent's thread |
 | Ledger | Canonical JSON, domain-separated signatures, 8 MB line cap on read, exclusive per-session files, atomic head writes |
 | Files written | State files created `0600` with atomic replace; `.gitignore` in the state dir; planting refuses to overwrite or follow symlinks; the demo deletes only folders it created |
+| Agent hooks | Event size capped (32 MB); chain tail and head verified before a ledger is extended, so tampering is never laundered; per-session lock with stale-lock recovery; fail-open by default (configurable fail-closed) |
 | MCP proxy | Server command executed without a shell; malformed JSON passed through untouched rather than interpreted |
 | Supply chain | One runtime dependency (`cryptography`); `pip-audit` in CI; Dependabot |
 | Secrets | Real secrets redacted before storage; decoys masked in alerts and listings unless explicitly revealed |

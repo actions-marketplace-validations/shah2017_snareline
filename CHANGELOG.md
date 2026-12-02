@@ -23,3 +23,9 @@ All notable changes to this project are documented here. The format follows
 - CLI: `init`, `status`, `decoys`, `scan`, `sessions`, `verify`, `report`, `alerts`, `mcp-proxy`, `demo`,
   `keys`, `config`.
 - Vulnerable demo agent.
+- `snareline hook`: automatic protection for coding agents with command hooks (PreToolUse/PostToolUse
+  convention), with shell egress classification, exit-2 blocking, fail-open default, per-session locking
+  and `--print-config`.
+- Verified session resume (`Monitor.resume_session`): the chain tail and head are checked before a
+  ledger is extended.
+- Agent skill (`skills/snareline/SKILL.md`).

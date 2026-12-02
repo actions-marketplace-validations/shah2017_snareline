@@ -55,7 +55,7 @@ def head_path(ledger_path: Path) -> Path:
 class LedgerWriter:
     """Thread-safe writer for one session's ledger file."""
 
-    def __init__(self, path: Path, session: str, keys: KeyPair, *, fsync: bool = False) -> None:
+    def __init__(self, path: Path, session: str, keys: KeyPair, *, fsync: bool = False, resume: bool = False) -> None:
         self.path = path
         self.session = session
         self.keys = keys
@@ -63,9 +63,15 @@ class LedgerWriter:
         self._lock = threading.Lock()
         self._seq = 0
         self._prev = GENESIS
+        self.resumed = False
         path.parent.mkdir(parents=True, exist_ok=True)
         if path.exists() and path.stat().st_size > 0:
-            raise LedgerError(f"ledger {path} already exists; sessions are never appended to twice")
+            if not resume:
+                raise LedgerError(f"ledger {path} already exists; sessions are never appended to twice")
+            last = _checked_tail(path, session, keys)
+            self._seq = last["seq"] + 1
+            self._prev = last["hash"]
+            self.resumed = True
         flags = os.O_WRONLY | os.O_CREAT | os.O_APPEND | getattr(os, "O_BINARY", 0)
         self._fh = os.fdopen(os.open(path, flags, 0o600), "ab")
 
@@ -112,6 +118,49 @@ class LedgerWriter:
         with self._lock:
             if not self._fh.closed:
                 self._fh.close()
+
+
+def _last_line(path: Path, window: int = 1024 * 1024) -> bytes:
+    size = path.stat().st_size
+    with open(path, "rb") as fh:
+        fh.seek(max(0, size - window))
+        chunk = fh.read()
+    lines = [ln for ln in chunk.splitlines() if ln.strip()]
+    if not lines or (size > window and len(lines) == 1):
+        # The final record is larger than the window: fall back to a full read.
+        with open(path, "rb") as fh:
+            lines = [ln for ln in fh.read().splitlines() if ln.strip()]
+    if not lines:
+        raise LedgerError(f"{path} has no records")
+    return lines[-1]
+
+
+def _checked_tail(path: Path, session: str, keys: KeyPair) -> dict[str, Any]:
+    """Validate the newest record and the head before continuing a chain.
+
+    Resuming is used by short-lived hook processes. Continuing a chain whose
+    tail was altered or truncated would launder the tampering, so refuse.
+    """
+    try:
+        last = json.loads(_last_line(path))
+        hashed = record_hash(last)
+    except (ValueError, KeyError, TypeError) as exc:
+        raise LedgerError(f"cannot resume {path}: last record unreadable ({exc})") from exc
+    if (
+        last.get("session") != session
+        or hashed != last.get("hash")
+        or last.get("key") != keys.fingerprint
+        or not verify_sig(keys.public, str(last.get("sig", "")), _RECORD_DOMAIN + hashed.encode("ascii"))
+    ):
+        raise LedgerError(f"cannot resume {path}: last record failed verification")
+    hp = head_path(path)
+    try:
+        head = json.loads(hp.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise LedgerError(f"cannot resume {path}: head checkpoint unreadable ({exc})") from exc
+    if head.get("seq") != last["seq"] or head.get("hash") != last["hash"]:
+        raise LedgerError(f"cannot resume {path}: ledger does not match its head checkpoint")
+    return last
 
 
 def read_records(path: Path) -> Iterator[dict[str, Any]]:

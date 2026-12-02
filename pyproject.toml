@@ -44,7 +44,7 @@ path = "src/snareline/_version.py"
 packages = ["src/snareline"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src", "tests", "docs", "examples", "README.md", "LICENSE", "NOTICE", "SECURITY.md", "CHANGELOG.md"]
+include = ["src", "tests", "docs", "examples", "skills", "README.md", "LICENSE", "NOTICE", "SECURITY.md", "CHANGELOG.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

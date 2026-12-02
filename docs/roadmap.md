@@ -9,6 +9,7 @@
 - Alert and block modes
 - Python SDK, stdio MCP proxy, CLI, HTML replay report
 - Console, file and webhook sinks
+- Agent hooks adapter and agent skill
 
 ## Next
 

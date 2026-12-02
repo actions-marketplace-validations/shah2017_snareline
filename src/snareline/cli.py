@@ -254,6 +254,16 @@ def cmd_mcp_proxy(args) -> int:
     return code
 
 
+def cmd_hook(args) -> int:
+    from .hooks import hook_config, run_hook
+
+    if args.print_config:
+        home = str(resolve_home(args.home))
+        print(json.dumps(hook_config(home=home, agent=args.agent), indent=2))
+        return EXIT_OK
+    return run_hook(args.home, args.agent)
+
+
 def cmd_demo(args) -> int:
     from .demo import run_demo
 
@@ -383,6 +393,11 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--no-decoy-tools", action="store_true", help="do not advertise decoy tools")
     s.add_argument("command", nargs=argparse.REMAINDER)
     s.set_defaults(fn=cmd_mcp_proxy)
+
+    s = sub.add_parser("hook", help="process one coding-agent hook event from stdin (exit 2 = block)")
+    s.add_argument("--agent", default="coding-agent", help="agent name shown in alerts")
+    s.add_argument("--print-config", action="store_true", help="print a hooks configuration block and exit")
+    s.set_defaults(fn=cmd_hook)
 
     s = sub.add_parser("demo", help="run the vulnerable demo agent and produce a replay report")
     s.add_argument("--out", default="snareline-demo")

@@ -91,6 +91,9 @@ with monitor.session(agent="my-agent") as s:
 
 **MCP servers:** put the proxy in front. See the [MCP proxy guide](mcp-proxy.md).
 
+**Coding agents with hooks:** run `snareline hook --print-config` and paste the block into the
+agent's hooks settings. See [agent hooks](agent-hooks.md).
+
 ## 5. Route alerts somewhere you will see them
 
 ```bash

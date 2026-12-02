@@ -12,6 +12,7 @@ snareline [--home DIR] <command> [options]
 |---|---|
 | 0 | Success, nothing found |
 | 2 | Error (bad arguments, missing state, unreadable files) |
+| 2 | (`hook` only) block the tool call |
 | 3 | Finding: `scan` found a decoy, `verify` found tampering, or `report` rendered a ledger that failed verification |
 
 Exit code 3 makes `scan` and `verify` usable directly as CI gates.
@@ -74,6 +75,12 @@ The last N alerts from `alerts.jsonl`.
 ### `mcp-proxy [--agent NAME] [--no-decoy-tools] -- COMMAND...`
 
 See [mcp-proxy.md](mcp-proxy.md).
+
+### `hook [--agent NAME] [--print-config]`
+
+Process one coding-agent hook event (JSON on stdin). Exit 0 allows (printing a `systemMessage`
+JSON object if an alert fired), and exit 2 blocks (reason on stderr). `--print-config` prints a hooks
+configuration block for the current `--home`. See [agent-hooks.md](agent-hooks.md).
 
 ### `demo [--out DIR] [--block] [--force]`
 
