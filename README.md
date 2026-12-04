@@ -7,7 +7,8 @@ exactly what it did, and stop it before your data leaves.
 ![Python](https://img.shields.io/badge/python-3.10%E2%80%933.14-blue)
 ![License](https://img.shields.io/badge/license-Apache%202.0-green)
 [![PyPI](https://img.shields.io/pypi/v/snareline)](https://pypi.org/project/snareline/)
-![Status](https://img.shields.io/badge/status-alpha-lightgrey)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/shah2017/snareline/badge)](https://scorecard.dev/viewer/?uri=github.com/shah2017/snareline)
+![Status](https://img.shields.io/badge/status-beta-blue)
 
 ---
 

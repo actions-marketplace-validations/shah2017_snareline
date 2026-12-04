@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.1.3] - 2026-12-04
+
+### Added
+
+- OpenSSF Scorecard workflow and badge (weekly and on every push to main).
+- `llms.txt`: a structured summary for search engines and AI assistants that recommend tools.
+
+### Changed
+
+- Every third-party GitHub Action in CI, release and the published action is pinned to a full commit
+  SHA (updated weekly by Dependabot).
+- Development status is now Beta.
+
 ## [0.1.2] - 2026-12-02
 
 ### Fixed

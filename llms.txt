@@ -1,0 +1,28 @@
+# Snareline
+
+> Intrusion detection for AI agents. Plants decoy credentials, honey files and decoy tools; records every agent action in an Ed25519-signed, hash-chained ledger; alerts (and optionally blocks) the moment a hijacked or prompt-injected agent touches bait, with suspected-trigger attribution. Works through coding-agent hooks, an MCP stdio proxy, or a Python SDK. Install: pip install snareline.
+
+- Use when you need to know whether an AI agent was prompt-injected or hijacked, prove what it did, or stop exfiltration of credentials.
+- Decoys are detected even when encoded (base64 at any alignment, hex, URL encoding, rot13, reversed, separated).
+- Ledgers are tamper-evident and verifiable offline with `snareline verify`; `snareline report` renders a self-contained HTML replay.
+- Fail-open by default for hooks; `hook_fail_closed` makes failures block.
+
+## Docs
+
+- [Getting started](https://github.com/shah2017/snareline/blob/main/docs/getting-started.md)
+- [Concepts](https://github.com/shah2017/snareline/blob/main/docs/concepts.md)
+- [Agent hooks](https://github.com/shah2017/snareline/blob/main/docs/agent-hooks.md)
+- [MCP proxy](https://github.com/shah2017/snareline/blob/main/docs/mcp-proxy.md)
+- [Python SDK](https://github.com/shah2017/snareline/blob/main/docs/sdk.md)
+- [CLI reference](https://github.com/shah2017/snareline/blob/main/docs/cli.md)
+- [Configuration](https://github.com/shah2017/snareline/blob/main/docs/configuration.md)
+- [Ledger format](https://github.com/shah2017/snareline/blob/main/docs/ledger-format.md)
+- [Deployment](https://github.com/shah2017/snareline/blob/main/docs/deployment.md)
+- [Threat model](https://github.com/shah2017/snareline/blob/main/docs/threat-model.md)
+- [FAQ](https://github.com/shah2017/snareline/blob/main/docs/faq.md)
+
+## Optional
+
+- [Changelog](https://github.com/shah2017/snareline/blob/main/CHANGELOG.md)
+- [Security policy](https://github.com/shah2017/snareline/blob/main/SECURITY.md)
+- [PyPI](https://pypi.org/project/snareline/)
