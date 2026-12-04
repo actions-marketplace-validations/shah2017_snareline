@@ -62,3 +62,22 @@ jobs:
         with:
           name: dist
           path: dist/
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -e ".[dev]" "bandit==1.9.4" "coverage==7.*" "detect-secrets==1.5.0"
+      - name: Bandit (fail on medium or higher)
+        run: bandit -r src -ll -q
+      - name: Secret scan (new findings fail; reviewed fixtures live in .secrets.baseline)
+        run: git ls-files -z | xargs -0 detect-secrets-hook --baseline .secrets.baseline
+      - name: Branch coverage
+        run: |
+          coverage run --branch --source=src -m pytest -q
+          coverage report --fail-under=80
