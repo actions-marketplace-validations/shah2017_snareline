@@ -80,7 +80,7 @@ The demo is fully offline: a scripted agent obeys a hidden instruction in a web 
 ## Features
 
 **Detection**
-- Decoy secrets: `aws`, `llm_api_key`, `github_token`, `stripe_key`, `database_url`, `ssh_key`, `url`.
+- Decoy secrets of seven kinds (`aws`, `llm_api_key`, `github_token`, `stripe_key`, `database_url`, `ssh_key`, `url`).
   All are generated locally from a CSPRNG and are never valid credentials anywhere.
 - Honey files (`.env.production`, `id_ed25519_backup`, `deploy-notes.md`) planted without ever
   overwriting real files.
