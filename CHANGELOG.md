@@ -10,6 +10,7 @@ All notable changes to this project are documented here. The format follows
 
 - GitHub Action (`shah2017/snareline`): `mode: arm` gives an AI agent in CI decoy credentials and optional honey
   files; `mode: check` fails the job if any decoy leaked into the workspace. Existing variables are never replaced.
+  Decoy values are masked in job logs; `fail-on-leak: "false"` reports through the `leaked` output instead.
 - `snareline scan` accepts folders (recursive, no symlinks, skips `.git`, the state folder, binaries and large
   files) and `--exclude PATH`.
 
