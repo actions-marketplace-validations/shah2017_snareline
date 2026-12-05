@@ -10,13 +10,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: shah2017/snareline@v0.1.4
+      - uses: shah2017/snareline@v0.1.5
         with:
           mode: arm          # decoy AWS, LLM, GitHub and database credentials for later steps
           plant: .agent      # optional: honey files the agent can find
       - name: Run your agent
         run: ./run-agent.sh  # any agent: CLI, script or third-party action
-      - uses: shah2017/snareline@v0.1.4
+      - uses: shah2017/snareline@v0.1.5
         with:
           mode: check        # fails the job (exit 3) if a decoy leaked
 ```

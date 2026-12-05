@@ -6,7 +6,7 @@
 - Decoys are detected even when encoded (base64 at any alignment, hex, URL encoding, rot13, reversed, separated).
 - Ledgers are tamper-evident and verifiable offline with `snareline verify`; `snareline report` renders a self-contained HTML replay.
 - Fail-open by default for hooks; `hook_fail_closed` makes failures block.
-- GitHub Action: uses: shah2017/snareline@v0.1.4 with mode: arm before an AI agent step and mode: check after it; the job fails if a decoy leaked.
+- GitHub Action: uses: shah2017/snareline@v0.1.5 with mode: arm before an AI agent step and mode: check after it; the job fails if a decoy leaked.
 
 ## Docs
 

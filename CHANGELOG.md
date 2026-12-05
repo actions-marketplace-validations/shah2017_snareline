@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.1.5] - 2026-12-05
+
+### Changed
+
+- GitHub Action icon is now an eye instead of a warning sign. No other changes.
+
 ## [0.1.4] - 2026-12-05
 
 ### Added

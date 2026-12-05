@@ -171,10 +171,10 @@ snareline scan proxy.log             # find decoys in any log (exit 3 if found)
 ### 5. Guard an agent in CI (GitHub Action)
 
 ```yaml
-- uses: shah2017/snareline@v0.1.4
+- uses: shah2017/snareline@v0.1.5
   with: { mode: arm, plant: .agent }
 - run: ./run-agent.sh                 # your agent, with decoy credentials in its environment
-- uses: shah2017/snareline@v0.1.4
+- uses: shah2017/snareline@v0.1.5
   with: { mode: check }             # fails the job if a decoy leaked
 ```
 

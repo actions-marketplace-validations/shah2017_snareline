@@ -1,8 +1,8 @@
 name: Snareline Agent Tripwire
 description: Arm AI coding agents in CI with decoy credentials and fail the job if any decoy leaks into their output.
 branding:
-  icon: alert-triangle
-  color: red
+  icon: eye
+  color: gray-dark
 inputs:
   mode:
     description: >-
@@ -28,7 +28,7 @@ inputs:
   version:
     description: >-
       Git ref of snareline to install. Defaults to the ref this action is used at
-      (for example uses: shah2017/snareline@v0.1.4 installs v0.1.4).
+      (for example uses: shah2017/snareline@v0.1.5 installs v0.1.5).
     default: ""
 outputs:
   leaked:
