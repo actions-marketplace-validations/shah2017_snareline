@@ -122,18 +122,25 @@ jobs:
         shell: bash
         run: |
           echo "agent debug output, key=$LLM_API_KEY" > agent-output.log
-      - name: Leaking run is caught
+      - name: Leaking run fails the job
         id: leak
         continue-on-error: true
         uses: ./
         with:
           mode: check
           version: ${{ github.sha }}
-      - name: Expect the leak to fail the check
+      - name: Leaking run reported through the output when asked not to fail
+        id: report
+        uses: ./
+        with:
+          mode: check
+          fail-on-leak: "false"
+          version: ${{ github.sha }}
+      - name: Expect both
         shell: bash
         env:
-          LEAKED: ${{ steps.leak.outputs.leaked }}
           OUTCOME: ${{ steps.leak.outcome }}
+          LEAKED: ${{ steps.report.outputs.leaked }}
         run: |
-          echo "leaked=$LEAKED outcome=$OUTCOME"
-          test "$LEAKED" = "true" && test "$OUTCOME" = "failure"
+          echo "fail-mode outcome=$OUTCOME report-mode leaked=$LEAKED"
+          test "$OUTCOME" = "failure" && test "$LEAKED" = "true"

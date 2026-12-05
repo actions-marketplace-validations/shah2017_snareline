@@ -28,10 +28,12 @@ jobs:
 | `mode` | `check` | `arm` before the agent step, `check` after it. Both must run in the same job. |
 | `paths` | `.` | Space-separated files or folders to scan in check mode. |
 | `plant` | empty | Folder to drop honey files into in arm mode. They are excluded from the check automatically; only copies of their contents count. |
+| `fail-on-leak` | `true` | Fail the job when a decoy is found. Set `"false"` to continue and read the `leaked` output. |
 | `export-env` | `true` | Export decoy credentials to later steps. A variable that is already set is never replaced. |
 | `version` | the action's ref | Git ref of Snareline to install. |
 
-Output `leaked` is `"true"` when check mode found a decoy. The check also writes a job summary.
+Output `leaked` is `"true"` when check mode found a decoy. GitHub drops a composite action's outputs when it
+fails, so read `leaked` with `fail-on-leak: "false"`. The check also writes a job summary either way.
 
 ## Guidance
 

@@ -15,6 +15,11 @@ inputs:
   plant:
     description: Optional folder to drop honey files into in arm mode (for example .agent or the workspace)
     default: ""
+  fail-on-leak:
+    description: >-
+      In check mode, fail the job when a decoy is found (default). Set "false" to continue and read the
+      leaked output instead (GitHub drops a composite action's outputs when it fails).
+    default: "true"
   export-env:
     description: >-
       In arm mode, export decoy credentials (AWS_ACCESS_KEY_ID, LLM_API_KEY, GITHUB_TOKEN, DATABASE_URL...)
@@ -27,7 +32,7 @@ inputs:
     default: ""
 outputs:
   leaked:
-    description: '"true" when check mode found a decoy, otherwise "false"'
+    description: '"true" when check mode found a decoy, otherwise "false" (read it with fail-on-leak: "false")'
     value: ${{ steps.check.outputs.leaked }}
 runs:
   using: composite
@@ -113,10 +118,13 @@ runs:
         else
           echo "leaked=false" >> "$GITHUB_OUTPUT"
         fi
-        # Fail in a separate step: a failing step inside a composite action drops the action's outputs.
         echo "code=$code" >> "$GITHUB_OUTPUT"
     - if: ${{ inputs.mode == 'check' }}
       shell: bash
       env:
         SN_CODE: ${{ steps.check.outputs.code }}
-      run: exit "${SN_CODE:-2}"
+        SN_FAIL: ${{ inputs.fail-on-leak }}
+      run: |
+        code="${SN_CODE:-2}"
+        if [ "$code" = "3" ] && [ "$SN_FAIL" != "true" ]; then exit 0; fi
+        exit "$code"
