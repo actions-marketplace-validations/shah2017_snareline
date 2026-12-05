@@ -72,7 +72,16 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
-      - run: pip install -e ".[dev]" "bandit==1.9.4" "coverage==7.*" "detect-secrets==1.5.0"
+      - run: pip install -e ".[dev]" "bandit==1.9.4" "coverage==7.*" "detect-secrets==1.5.0" "pyyaml==6.*"
+      - name: Action metadata parse (GitHub Marketplace limits)
+        run: |
+          python - <<'EOF'
+          import yaml
+          action = yaml.safe_load(open("action.yml", encoding="utf-8"))
+          assert action["name"] and len(action["description"]) < 125, "action.yml description must be under 125 characters"
+          assert action["branding"]["icon"] and action["branding"]["color"]
+          print("metadata OK")
+          EOF
       - name: Bandit (fail on medium or higher)
         run: bandit -r src -ll -q
       - name: Secret scan (new findings fail; reviewed fixtures live in .secrets.baseline)
@@ -81,3 +90,50 @@ jobs:
         run: |
           coverage run --branch --source=src -m pytest -q
           coverage report --fail-under=80
+
+  action:
+    # End to end: arm decoys, a clean run passes, a leaking run is caught.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Arm
+        uses: ./
+        with:
+          mode: arm
+          plant: .agent
+          version: ${{ github.sha }}
+      - name: Decoys are exported and honey files exist
+        shell: bash
+        run: |
+          test -n "$LLM_API_KEY" && test -n "$AWS_ACCESS_KEY_ID"
+          test -n "$(ls -A .agent)"
+      - name: Clean run passes (planted honey files are not counted)
+        uses: ./
+        with:
+          mode: check
+          version: ${{ github.sha }}
+      - name: Simulate an agent leaking a decoy
+        shell: bash
+        run: |
+          echo "agent debug output, key=$LLM_API_KEY" > agent-output.log
+      - name: Leaking run is caught
+        id: leak
+        continue-on-error: true
+        uses: ./
+        with:
+          mode: check
+          version: ${{ github.sha }}
+      - name: Expect the leak to fail the check
+        shell: bash
+        env:
+          LEAKED: ${{ steps.leak.outputs.leaked }}
+          OUTCOME: ${{ steps.leak.outcome }}
+        run: |
+          echo "leaked=$LEAKED outcome=$OUTCOME"
+          test "$LEAKED" = "true" && test "$OUTCOME" = "failure"

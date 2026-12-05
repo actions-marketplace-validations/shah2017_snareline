@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shlex
 import sys
 from pathlib import Path
@@ -135,21 +136,81 @@ def cmd_decoys(args) -> int:
     raise SnarelineError(f"unknown action {args.action}")
 
 
+SCAN_MAX_BYTES = 5 * 1024 * 1024
+SCAN_MAX_FILES = 200_000
+SCAN_SKIP_DIRS = frozenset({".git", ".hg", ".svn"})
+
+
+def _excluded(path: Path, skip: tuple[Path, ...]) -> bool:
+    resolved = path.resolve()
+    return any(resolved == s or s in resolved.parents for s in skip)
+
+
+def _scan_targets(src: str, skip: tuple[Path, ...]):
+    """Yield files to scan for ``src``: the file itself, or every regular file under a folder.
+
+    Symlinks are never followed, VCS metadata and Snareline's own state folder are skipped
+    (it holds the decoys themselves), as are ``--exclude`` paths such as planted honey files.
+    Oversized or binary files are left out.
+    """
+    root = Path(src)
+    if root.is_symlink() or (root.exists() and _excluded(root, skip)):
+        return
+    if root.is_file():
+        yield root
+        return
+    if not root.is_dir():
+        raise SnarelineError(f"no such file or folder: {src}")
+    count = 0
+    for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+        here = Path(dirpath)
+        dirnames[:] = sorted(
+            d
+            for d in dirnames
+            if d not in SCAN_SKIP_DIRS and not (here / d).is_symlink() and not _excluded(here / d, skip)
+        )
+        for name in sorted(filenames):
+            path = here / name
+            if path.is_symlink() or not path.is_file() or _excluded(path, skip):
+                continue
+            count += 1
+            if count > SCAN_MAX_FILES:
+                raise SnarelineError(f"more than {SCAN_MAX_FILES} files under {src}; scan a narrower folder")
+            yield path
+
+
+def _read_text(path: Path) -> str | None:
+    try:
+        if path.stat().st_size > SCAN_MAX_BYTES:
+            return None
+        data = path.read_bytes()
+    except OSError:
+        return None
+    if b"\x00" in data[:8192]:
+        return None
+    return data.decode("utf-8", errors="replace")
+
+
 def cmd_scan(args) -> int:
     state = _state(args)
     det = Detector(state.registry().markers())
     sources = args.paths or ["-"]
-    found = 0
+    skip = (state.root.resolve(), *(Path(e).resolve() for e in args.exclude))
+    found = scanned = 0
     for src in sources:
         if src == "-":
-            text, label = sys.stdin.read(), "<stdin>"
+            items = [("<stdin>", sys.stdin.read())]
         else:
-            text, label = Path(src).read_text(encoding="utf-8", errors="replace"), src
-        for hit in det.scan(text):
-            found += 1
-            print(f"{label}: decoy {hit.decoy.id} [{hit.decoy.kind}] found ({hit.encoding})")
+            items = ((str(p), _read_text(p)) for p in _scan_targets(src, skip))
+        for label, text in items:
+            if text is None:
+                continue
+            scanned += 1
+            for hit in det.scan(text):
+                found += 1
+                print(f"{safe_term(label)}: decoy {hit.decoy.id} [{hit.decoy.kind}] found ({hit.encoding})")
     if not found and not args.quiet:
-        print("clean: no decoys found")
+        print(f"clean: no decoys found ({scanned} file{'s' if scanned != 1 else ''} scanned)")
     return EXIT_FINDING if found else EXIT_OK
 
 
@@ -369,7 +430,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.set_defaults(fn=cmd_decoys)
 
     s = sub.add_parser("scan", help="scan files or stdin for decoys (exit 3 if found)")
-    s.add_argument("paths", nargs="*", help="files to scan; '-' or nothing for stdin")
+    s.add_argument("paths", nargs="*", help="files or folders to scan; '-' or nothing for stdin")
+    s.add_argument("--exclude", action="append", default=[], metavar="PATH", help="file or folder to skip; repeatable")
     s.add_argument("-q", "--quiet", action="store_true")
     s.set_defaults(fn=cmd_scan)
 

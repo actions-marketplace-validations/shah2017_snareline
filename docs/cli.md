@@ -43,10 +43,12 @@ Mode, key fingerprint, counts and whether a webhook is configured.
 | `plant DIR [--force]` | Write honey files into `DIR` |
 | `env [--format dotenv\|shell\|json]` | Print decoy secrets as environment variables |
 
-### `scan [PATH ...] [-q]`
+### `scan [PATH ...] [--exclude PATH] [-q]`
 
-Scan files (or stdin with `-` or no arguments) for decoys in any supported encoding. Exits 3 if any are
-found. Useful for proxy logs, packet captures exported as text, CI artifacts and support tickets.
+Scan files, folders (recursively) or stdin (`-` or no arguments) for decoys in any supported encoding. Exits 3 if
+any are found. Useful for proxy logs, packet captures exported as text, CI artifacts, an agent's workspace and
+support tickets. Folder scans never follow symlinks and skip `.git`, Snareline's own state folder, binaries and
+files over 5 MB. `--exclude` (repeatable) skips a file or folder, such as planted honey files.
 
 ```bash
 kubectl logs deploy/agent | snareline scan -

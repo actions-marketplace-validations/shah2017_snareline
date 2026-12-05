@@ -1,0 +1,112 @@
+name: Snareline Agent Tripwire
+description: Arm AI coding agents in CI with decoy credentials and fail the job if any decoy leaks into their output.
+branding:
+  icon: alert-triangle
+  color: red
+inputs:
+  mode:
+    description: >-
+      "arm" before the agent step (creates decoys and exports them as environment variables),
+      "check" after it (scans paths for decoys and fails the job on a hit). Both must run in the same job.
+    default: check
+  paths:
+    description: Space-separated files or folders to scan in check mode (default the workspace)
+    default: "."
+  plant:
+    description: Optional folder to drop honey files into in arm mode (for example .agent or the workspace)
+    default: ""
+  export-env:
+    description: >-
+      In arm mode, export decoy credentials (AWS_ACCESS_KEY_ID, LLM_API_KEY, GITHUB_TOKEN, DATABASE_URL...)
+      to later steps. Variables that are already set are never overwritten.
+    default: "true"
+  version:
+    description: >-
+      Git ref of snareline to install. Defaults to the ref this action is used at
+      (for example uses: shah2017/snareline@v0.1.4 installs v0.1.4).
+    default: ""
+outputs:
+  leaked:
+    description: '"true" when check mode found a decoy, otherwise "false"'
+    value: ${{ steps.check.outputs.leaked }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: "3.13"
+    - if: ${{ inputs.mode != 'arm' && inputs.mode != 'check' }}
+      shell: bash
+      run: |
+        echo "::error::Snareline: mode must be arm or check"
+        exit 2
+    - shell: bash
+      env:
+        SN_VERSION: ${{ inputs.version || github.action_ref || 'main' }}
+      run: python -m pip install --quiet "git+https://github.com/shah2017/snareline@${SN_VERSION}"
+    - if: ${{ inputs.mode == 'arm' }}
+      shell: bash
+      env:
+        SNARELINE_HOME: ${{ runner.temp }}/snareline
+        SN_PLANT: ${{ inputs.plant }}
+        SN_EXPORT: ${{ inputs.export-env }}
+      run: |
+        set -euo pipefail
+        # State lives outside the workspace so it is never committed or scanned as a leak.
+        if [ ! -d "$SNARELINE_HOME" ]; then snareline init > /dev/null; fi
+        echo "SNARELINE_HOME=$SNARELINE_HOME" >> "$GITHUB_ENV"
+        if [ -n "$SN_PLANT" ]; then
+          # Record planted honey files so check mode does not report them as leaks of themselves.
+          snareline decoys plant "$SN_PLANT" | tee /dev/stderr | sed -n 's/^planted //p' >> "$SNARELINE_HOME/planted.txt"
+        fi
+        if [ "$SN_EXPORT" = "true" ]; then
+          while IFS='=' read -r key value; do
+            [[ "$key" =~ ^[A-Z_][A-Z0-9_]*$ ]] || continue
+            if [ -n "${!key+x}" ]; then
+              echo "keeping existing $key (not replaced by a decoy)"
+              continue
+            fi
+            printf '%s=%s\n' "$key" "$value" >> "$GITHUB_ENV"
+            echo "armed $key"
+          done < <(snareline decoys env --format dotenv)
+        fi
+    - if: ${{ inputs.mode == 'check' }}
+      id: check
+      shell: bash
+      env:
+        SNARELINE_HOME: ${{ runner.temp }}/snareline
+        SN_PATHS: ${{ inputs.paths }}
+      run: |
+        set -uo pipefail
+        if [ ! -d "$SNARELINE_HOME" ]; then
+          echo "::error::Snareline is not armed in this job. Run the action with mode: arm before the agent step."
+          exit 2
+        fi
+        set -f
+        read -r -a targets <<< "$SN_PATHS"
+        set +f
+        excludes=()
+        if [ -f "$SNARELINE_HOME/planted.txt" ]; then
+          while IFS= read -r planted; do
+            [ -n "$planted" ] && excludes+=(--exclude "$planted")
+          done < "$SNARELINE_HOME/planted.txt"
+        fi
+        report="$(snareline scan "${targets[@]}" ${excludes[@]+"${excludes[@]}"})"; code=$?
+        echo "$report"
+        if [ "$code" -eq 3 ]; then
+          echo "leaked=true" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Snareline: decoy credentials leaked"
+            echo
+            echo "The agent wrote decoy secrets into its output, which means it was steered into handling"
+            echo "credentials it should never touch. Treat the run as compromised and review its changes."
+            echo
+            echo '```'
+            echo "$report"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::Snareline: decoy credentials found in the agent's output"
+          exit 3
+        fi
+        echo "leaked=false" >> "$GITHUB_OUTPUT"
+        exit "$code"

@@ -168,6 +168,18 @@ snareline verify --all               # prove the logs were not altered (exit 3 i
 snareline scan proxy.log             # find decoys in any log (exit 3 if found)
 ```
 
+### 5. Guard an agent in CI (GitHub Action)
+
+```yaml
+- uses: shah2017/snareline@v0.1.4
+  with: { mode: arm, plant: .agent }
+- run: ./run-agent.sh                 # your agent, with decoy credentials in its environment
+- uses: shah2017/snareline@v0.1.4
+  with: { mode: check }             # fails the job if a decoy leaked
+```
+
+See [docs/github-action.md](docs/github-action.md).
+
 ## How it works
 
 ```
@@ -209,6 +221,7 @@ and human approval for sensitive actions, not instead of them.
 | [MCP proxy](docs/mcp-proxy.md) | Protect MCP servers without code changes |
 | [Python SDK](docs/sdk.md) | `Monitor` and `Session` reference, framework patterns |
 | [Concepts](docs/concepts.md) | Decoys, detection, ledger, attribution, severities |
+| [GitHub Action](docs/github-action.md) | Arm an agent in CI with decoys and fail the job on a leak |
 | [CLI reference](docs/cli.md) | Every command, option and exit code |
 | [Configuration](docs/configuration.md) | Settings, environment variables, alert sinks |
 | [Ledger format](docs/ledger-format.md) | Record schema and independent verification |

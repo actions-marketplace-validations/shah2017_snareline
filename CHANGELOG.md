@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.1.4] - 2026-12-05
+
+### Added
+
+- GitHub Action (`shah2017/snareline`): `mode: arm` gives an AI agent in CI decoy credentials and optional honey
+  files; `mode: check` fails the job if any decoy leaked into the workspace. Existing variables are never replaced.
+- `snareline scan` accepts folders (recursive, no symlinks, skips `.git`, the state folder, binaries and large
+  files) and `--exclude PATH`.
+
+### Fixed
+
+- `snareline scan` on a missing path reports a clear error (exit 2) instead of a traceback.
+
 ## [0.1.3] - 2026-12-04
 
 ### Added
