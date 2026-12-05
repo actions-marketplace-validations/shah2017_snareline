@@ -73,6 +73,8 @@ runs:
               echo "keeping existing $key (not replaced by a decoy)"
               continue
             fi
+            # Decoys look real: keep them out of (possibly public) logs so outside scanners do not flag them.
+            echo "::add-mask::$value"
             printf '%s=%s\n' "$key" "$value" >> "$GITHUB_ENV"
             echo "armed $key"
           done < <(snareline decoys env --format dotenv)
@@ -84,7 +86,8 @@ runs:
         SNARELINE_HOME: ${{ runner.temp }}/snareline
         SN_PATHS: ${{ inputs.paths }}
       run: |
-        set -uo pipefail
+        # The runner starts bash with -e; scan exits 3 on a finding, which must not end the step early.
+        set +e -uo pipefail
         if [ ! -d "$SNARELINE_HOME" ]; then
           echo "::error::Snareline is not armed in this job. Run the action with mode: arm before the agent step."
           echo "leaked=false" >> "$GITHUB_OUTPUT"

@@ -40,6 +40,8 @@ fails, so read `leaked` with `fail-on-leak: "false"`. The check also writes a jo
 - Run the agent in its own job. Arm exports variables such as `AWS_ACCESS_KEY_ID` and `GITHUB_TOKEN` to
   every later step of the job, so a later step that expects a real value from the environment would
   receive the decoy (steps that set their own `env:` are unaffected).
+- Decoy values are masked in the job log. They look like real keys, and masking keeps outside secret
+  scanners that read public logs from flagging them.
 - Snareline's state, including the decoy values, lives in `$RUNNER_TEMP`, outside the workspace, so it is
   never committed or reported as a leak.
 - The check scans the working tree (skipping `.git`, symlinks, binaries and files over 5 MB). It does not
